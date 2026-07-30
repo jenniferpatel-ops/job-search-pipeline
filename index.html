@@ -1,0 +1,956 @@
+<!doctype html><script type="application/json" id="cowork-artifact-meta">
+{
+  "name": "Job Search Pipeline (Portfolio Demo)",
+  "schemaVersion": 1,
+  "description": "Sanitized, sample-data version of an agentic job-search workflow: source, fit-score, tailor, and prep applications, with a human always reviewing before submit. Illustrative companies/salaries only.",
+  "mcpTools": [],
+  "mcpServerNames": []
+}
+</script>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    background: #faf9f7;
+    color: #2b2620;
+    padding: 20px 24px 40px;
+  }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .subtitle { color: #7a7266; font-size: 13px; margin: 0 0 20px; }
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .stat-card {
+    background: #fff;
+    border: 1px solid #e8e3da;
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+  .stat-card .num { font-size: 24px; font-weight: 700; color: #b5541f; }
+  .stat-card .label { font-size: 12px; color: #7a7266; margin-top: 2px; }
+  .panel {
+    background: #fff;
+    border: 1px solid #e8e3da;
+    border-radius: 10px;
+    padding: 16px 18px;
+    margin-bottom: 20px;
+  }
+  .panel summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+  .rubric-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .rubric-item { font-size: 12.5px; color: #46403a; background: #f7f4ee; border-radius: 8px; padding: 8px 10px; }
+  .rubric-item b { display: block; color: #b5541f; font-size: 13px; }
+  .callout {
+    background: #fdf3e7;
+    border: 1px solid #f0dcb8;
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-size: 13px;
+    margin-bottom: 12px;
+    line-height: 1.5;
+  }
+  .callout b { color: #a8571a; }
+  .sample-banner {
+    background: #fef3c7;
+    border: 1px solid #fcd34d;
+    border-radius: 10px;
+    padding: 10px 16px;
+    font-size: 13px;
+    color: #92400e;
+    margin-bottom: 16px;
+  }
+  .howto {
+    background: #fff;
+    border: 1px solid #e8e3da;
+    border-radius: 10px;
+    padding: 14px 18px;
+    font-size: 13px;
+    margin-bottom: 20px;
+    line-height: 1.6;
+  }
+  .howto b { color: #2b2620; }
+  .howto ol { margin: 8px 0 0; padding-left: 18px; }
+  .selection-bar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+  }
+  .selection-bar button {
+    background: #b5541f;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .selection-bar button:hover { background: #a04a1a; }
+  .selection-bar .count { font-size: 13px; color: #46403a; }
+  .selection-bar .copied { font-size: 12.5px; color: #2f7d3a; font-weight: 600; opacity: 0; transition: opacity 0.2s; }
+  .selection-bar .copied.show { opacity: 1; }
+  .show-archived-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: #46403a;
+    cursor: pointer;
+  }
+  #grid-wrap { margin-top: 4px; }
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .badge-ready { background: #fdecd8; color: #a8571a; }
+  .badge-applied { background: #dff0e0; color: #2f7d3a; }
+  .badge-stretch { background: #e7e2fb; color: #5b3fbf; }
+  .badge-skipped { background: #f0efec; color: #8a8378; }
+  .badge-filled { background: #dbeafe; color: #1d4ed8; }
+  .badge-blocked { background: #fde2e2; color: #b91c1c; }
+  .badge-track-core { background: #f0efe9; color: #46403a; }
+  .badge-track-pivot { background: #e0f2e9; color: #1a7a4c; }
+  #copy-output {
+    display: none;
+    width: 100%;
+    margin: 8px 0 16px;
+    font-family: ui-monospace, monospace;
+    font-size: 12px;
+    padding: 10px;
+    border: 1px solid #e8e3da;
+    border-radius: 8px;
+    min-height: 70px;
+  }
+  .score { font-weight: 700; }
+  .score-hi { color: #2f7d3a; }
+  .score-mid { color: #a8571a; }
+  .score-lo { color: #8a8378; }
+  .skill-chip {
+    display: inline-block;
+    font-size: 10.5px;
+    background: #f0efe9;
+    color: #46403a;
+    border-radius: 6px;
+    padding: 1px 6px;
+    margin: 1px 2px 1px 0;
+  }
+  a.rowlink { color: #b5541f; text-decoration: none; font-weight: 600; }
+  a.rowlink:hover { text-decoration: underline; }
+  .interest-cb { width: 16px; height: 16px; cursor: pointer; }
+  .archive-cb { width: 16px; height: 16px; cursor: pointer; }
+  .feedback-cell { display: flex; flex-direction: column; gap: 5px; min-width: 190px; max-width: 230px; }
+  .chip-list { display: flex; flex-wrap: wrap; gap: 4px; }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 2px 6px 2px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .chip-positive { background: #dff0e0; color: #2f7d3a; }
+  .chip-negative { background: #fde2e2; color: #b91c1c; }
+  .chip button {
+    all: unset;
+    cursor: pointer;
+    font-size: 11px;
+    line-height: 1;
+    padding: 0 1px;
+  }
+  .feedback-toggle {
+    font-size: 11px;
+  }
+  .feedback-toggle summary {
+    cursor: pointer;
+    color: #6b6459;
+    font-weight: 600;
+    list-style: none;
+  }
+  .feedback-toggle summary::-webkit-details-marker { display: none; }
+  .feedback-toggle summary:before { content: '+ tag reasons'; }
+  .feedback-toggle[open] summary:before { content: '- hide reasons'; }
+  .reason-group { margin-top: 6px; }
+  .reason-group-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; margin: 4px 0 2px; }
+  .reason-group-label.positive { color: #2f7d3a; }
+  .reason-group-label.negative { color: #b91c1c; }
+  .reason-row { display: flex; align-items: center; gap: 5px; font-size: 11px; color: #46403a; padding: 1px 0; }
+  .reason-row input { margin: 0; }
+  .feedback-note {
+    font-size: 11px;
+    padding: 3px 5px;
+    border-radius: 6px;
+    border: 1px solid #e0dbd0;
+    width: 100%;
+    box-sizing: border-box;
+    margin-top: 2px;
+  }
+  .gjs-wrapper, .gridjs-wrapper { border-radius: 10px !important; overflow: hidden; }
+</style>
+</head>
+<body>
+  <h1>Job Search Pipeline</h1>
+  <p class="subtitle">Tracking dashboard for "The Relay" &middot; an agentic job-search workflow: source, fit-score, tailor, and prep applications &mdash; with a human always reviewing before submit.</p>
+
+  <div class="sample-banner">Sample data &mdash; companies, salaries, and details below are illustrative, not real postings or applications.</div>
+
+  <div class="stats">
+    <div class="stat-card"><div class="num" id="stat-total">0</div><div class="label">Total tracked</div></div>
+    <div class="stat-card"><div class="num" id="stat-ready">0</div><div class="label">Ready to review</div></div>
+    <div class="stat-card"><div class="num" id="stat-applied">0</div><div class="label">Applied</div></div>
+    <div class="stat-card"><div class="num" id="stat-stretch">0</div><div class="label">Growth stretch</div></div>
+    <div class="stat-card"><div class="num" id="stat-flagged">0</div><div class="label">Tagged with fit reasons</div></div>
+    <div class="stat-card"><div class="num" id="stat-pivot">0</div><div class="label">Industry Pivot track</div></div>
+    <div class="stat-card"><div class="num" id="stat-archived">0</div><div class="label">Archived</div></div>
+  </div>
+
+  <div class="callout">
+    <b>Human-in-the-loop, always:</b> every application this workflow fills out stops right before the submit button. Nothing is ever auto-submitted &mdash; a role only moves to "Applied" once its human reviews the filled form and clicks submit themselves.
+  </div>
+
+  <div class="callout">
+    <b>Archive is a checkbox, never a delete:</b> dismissing a role you're not pursuing hides it from the default view but never deletes the underlying data, and it feeds back into the fit-scoring signal below just like an explicit "doesn't fit" tag would.
+  </div>
+
+  <div class="callout">
+    <b>Jobscan match tracking (Initial / Final columns):</b> every tailored resume gets scored against the real job description, targeting an 80%+ match without fabricating anything. <b>Initial</b> is the first tailored draft's score. <b>Final</b> is the best honestly achievable score after mirroring true keywords and skills already in the candidate's real background. When Initial and Final match and stay below 80%, that signals a genuine substance gap (a missing degree or years of domain experience) rather than a wording problem &mdash; the workflow reports that honestly instead of keyword-stuffing to chase a number.
+  </div>
+
+  <div class="callout">
+    <b>Two parallel tracks, same rubric:</b> "Core" roles run through the primary title/skill search. A second "Industry Pivot" track runs the same candidate profile against industries that are structurally harder to disrupt (healthcare operations, biotech, construction, government, education), diversifying risk without replacing the core search. Every row shows which track it came from.
+  </div>
+
+  <div class="callout">
+    <b>Growth-stretch tagging, not exclusion:</b> a role that scores lower specifically on skill/role match (not salary or location) gets tagged "Growth stretch" and stays visible, just ranked lower, instead of disappearing from the queue. People grow past their current skill set constantly; the workflow is built to reflect that instead of gatekeeping on today's resume alone.
+  </div>
+
+  <div class="howto">
+    <b>How this dashboard is actually used:</b> check the box next to any role of interest (saved locally, still checked next time it's opened). This dashboard can't message the AI assistant directly, so once picks are checked, click "Copy selected roles" and paste the list into chat, or just name the roles directly. From there, the assistant opens each application, runs autofill, swaps in the correct tailored resume, fills any custom questions, and stops right before submit for manual review. Once submitted, the row updates to "Applied."
+    <ol>
+      <li>Scan "Ready to review" rows, sorted roughly by fit score</li>
+      <li>Click through to read the real listings, check the ones of interest</li>
+      <li>Click "Copy selected roles" and paste into chat, or just name which ones</li>
+      <li>Review each filled application, click submit yourself</li>
+    </ol>
+  </div>
+
+  <details class="panel" id="rubric-panel">
+    <summary>Fit-score rubric &amp; hard gates</summary>
+    <div class="rubric-grid">
+      <div class="rubric-item"><b>Salary floor</b>Illustrative $125k base, hard gate</div>
+      <div class="rubric-item"><b>Location</b>Remote &gt; Hybrid &gt; On-site (within commute distance)</div>
+      <div class="rubric-item"><b>Rate limit</b>5-8 applications/day/site</div>
+      <div class="rubric-item"><b>Submit</b>Always pauses for manual review</div>
+      <div class="rubric-item"><b>Weighting</b>Core skill/role match 50% (AI/agentic = bonus only) &middot; Salary 25% &middot; Location 25%</div>
+      <div class="rubric-item"><b>Batch size</b>2-3 applications reviewed at a time</div>
+      <div class="rubric-item"><b>Tracks</b>Core (primary titles) &amp; Industry Pivot (lower AI-disruption-risk industries) &mdash; run in parallel, same rubric</div>
+    </div>
+  </details>
+
+  <div class="selection-bar">
+    <button id="copy-btn">Copy selected roles</button>
+    <button id="copy-feedback-btn">Copy feedback</button>
+    <span class="count" id="selected-count">0 selected</span>
+    <span class="copied" id="copied-msg">Copied to clipboard ✓</span>
+    <label class="show-archived-label"><input type="checkbox" id="show-archived-cb"> Show archived roles</label>
+  </div>
+  <textarea id="copy-output" readonly placeholder="Selected roles will appear here — if the clipboard copy doesn't work, click inside this box, select all (Cmd/Ctrl+A), and copy manually."></textarea>
+
+  <div id="grid-wrap"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/gridjs@5.0.2/dist/gridjs.umd.js" integrity="sha384-/XXDzxe4FsGiAe50i/u9pY/Vy/uX654MHB1xoc1BJNnH1WXHhqHga9g3q5tF4gj7" crossorigin="anonymous"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/gridjs@5.0.2/dist/theme/mermaid.min.css" integrity="sha384-jZvDSsmGB9oGGT/4l9bHXGoAv1OxvG/cFmSo0dZaSqmBgvQTKDBFAMftlXTmMbNW" crossorigin="anonymous">
+
+  <script>
+    // Sample data only — illustrates the workflow, not real postings or applications.
+    const JOBS = [
+      {
+        title: 'Senior Product Manager, AI Platform',
+        company: 'Nova Systems',
+        location: 'Remote (US)',
+        salary: '$150,000 – $190,000',
+        skills: ['Agentic AI', 'Prompt Engineering', 'Roadmap Ownership'],
+        fitScore: 92,
+        status: 'Applied',
+        resume: 'Tailored Resume v4 (AI Platform PM).docx',
+        gaps: 'No major gap. Strong match on core PM skills plus the AI/agentic bonus signals the role explicitly asks for.',
+        date: '2026-06-10',
+        url: '#'
+      },
+      {
+        title: 'Principal Technical Program Manager',
+        company: 'Brightline Logistics',
+        location: 'Remote (US)',
+        salary: '$159,500 – $191,400',
+        skills: ['Agentic AI', 'Cross-functional Leadership'],
+        fitScore: 87,
+        status: 'Ready to review',
+        resume: 'Not yet tailored',
+        gaps: 'Wants established Principal-level title history, a step up from Senior. Listing says remote but also lists a hybrid option — worth confirming before applying.',
+        date: '2026-06-09',
+        url: '#'
+      },
+      {
+        title: 'Senior Business Analyst, Platform Operations',
+        company: 'Meridian Health Group',
+        location: 'Remote (US)',
+        salary: '$125,000 – $150,000',
+        skills: ['Requirements Elicitation', 'Process Improvement'],
+        fitScore: 78,
+        status: 'Ready to review',
+        resume: 'Not yet tailored',
+        gaps: 'Healthcare-specific domain experience is listed as preferred, not required — a nice-to-have gap, not scored as a hard miss. Core BA skill match is strong.',
+        date: '2026-06-09',
+        url: '#'
+      },
+      {
+        title: 'Staff Product Manager, ML Platform',
+        company: 'Cascade Analytics',
+        location: 'Remote (US)',
+        salary: '$207,600 – $260,000',
+        skills: ['Agentic AI', 'AI Platform Strategy'],
+        fitScore: 58,
+        status: 'Growth stretch',
+        resume: 'Not yet tailored',
+        gaps: 'Major: wants 8+ years leading ML products to production with deep technical fluency (training, evaluation, deployment). This is a growth direction, not a current strength — tagged growth stretch rather than excluded.',
+        date: '2026-06-09',
+        url: '#'
+      },
+      {
+        title: 'Program Coordinator',
+        company: 'Ferro Industrial',
+        location: 'Remote (US)',
+        salary: '$95,000 – $110,000',
+        skills: [],
+        fitScore: null,
+        status: 'Skipped',
+        resume: '—',
+        gaps: 'Gated out: below the salary floor (hard gate, never scored).',
+        date: '2026-06-08',
+        url: '#'
+      },
+      {
+        title: 'Project Manager, Field Operations',
+        company: 'Summit Energy Partners',
+        location: 'Hybrid, on-site required outside commute range',
+        salary: 'Not disclosed',
+        skills: [],
+        fitScore: null,
+        status: 'Skipped',
+        resume: '—',
+        gaps: 'Gated out: hybrid field role tied to a location outside commute range and not remote-eligible.',
+        date: '2026-06-08',
+        url: '#'
+      },
+      {
+        title: 'Clinical Systems Business Analyst',
+        company: 'Harborview Diagnostics',
+        location: 'Remote (US)',
+        salary: '$110,000 – $135,000',
+        skills: [],
+        fitScore: 45,
+        status: 'Skipped',
+        resume: '—',
+        gaps: 'Major: wants 8+ years in clinical trials / GxP regulatory environments — a different professional domain, not an adjacent stretch.',
+        date: '2026-06-08',
+        url: '#'
+      },
+      {
+        title: 'Product Manager, Data Platform',
+        company: 'Vertex Analytics',
+        location: 'Remote (US)',
+        salary: '$440,000 – $725,000 (likely posting error, verify)',
+        skills: [],
+        fitScore: 45,
+        status: 'Skipped',
+        resume: '—',
+        gaps: 'Salary looks like a posting error for this role/level — flag for verification rather than trusting it at face value. Also wants hands-on SQL/Python data tooling, more IC-technical than the candidate\'s BA/PM background.',
+        date: '2026-06-08',
+        url: '#'
+      },
+      {
+        title: 'AI Output Evaluator (contract, hourly)',
+        company: 'Flex Gig Network',
+        location: 'Remote, Contract (hourly)',
+        salary: '$80–$120/hour, contract',
+        skills: [],
+        fitScore: null,
+        status: 'Skipped',
+        resume: '—',
+        gaps: 'Not a real Product Manager role: an hourly contract gig grading AI-generated documents for quality, mislabeled title. Flagged as noise rather than scored.',
+        date: '2026-06-08',
+        url: '#'
+      },
+      {
+        title: 'Technology Program Manager III',
+        company: 'Anchor Financial Group',
+        location: 'Remote (US), hybrid only within 50mi of two specific hub cities',
+        salary: '$140,000 – $190,000',
+        skills: ['AI tools preferred (bonus, not required)'],
+        fitScore: 89,
+        status: 'Blocked - needs your account',
+        resume: 'Tailored Resume v2 (Program Manager III).docx, validated',
+        gaps: 'No major skill gap. BLOCKED: this employer\'s applicant portal requires creating a new candidate account before applying, which the workflow deliberately never does on the candidate\'s behalf. The candidate signs in or creates the account, then the assistant picks up the rest of the form.',
+        date: '2026-06-10',
+        url: '#'
+      },
+      {
+        title: 'Project Manager, Industrial Services',
+        company: 'Trellis Builders',
+        location: 'Regional (multiple CA sites, travel required)',
+        salary: '$150,000 – $400,000 (broad posted range, spans multiple seniority levels)',
+        skills: [],
+        fitScore: null,
+        status: 'Blocked - needs your info',
+        track: 'Industry Pivot',
+        resume: 'Tailored Resume v3 (Industrial PM), validated, uploaded',
+        jobscanInitial: 49,
+        jobscanFinal: 49,
+        gaps: 'Major: requires a degree specifically in engineering or construction management, hands-on site/EPC experience, and heavy travel. A real substance gap, not a wording one, and the candidate chose to apply anyway. Progress stalled at a required street-address field the workflow won\'t guess on the candidate\'s behalf. Jobscan match rate: 49%, capped by the degree/domain requirement rather than resume wording.',
+        date: '2026-06-11',
+        url: '#'
+      },
+      {
+        title: 'Technical Product Manager',
+        company: 'Fairway Sporting Goods',
+        location: 'On-site, within commute range',
+        salary: '$140,000 – $160,000',
+        skills: [],
+        fitScore: null,
+        status: 'Blocked - needs your account',
+        track: 'Industry Pivot',
+        resume: 'Tailored Resume v3 (Technical PM, hardware-adjacent), validated, not yet uploaded',
+        jobscanInitial: 40,
+        jobscanFinal: 40,
+        gaps: 'Major: requires an Engineering or Computer Science degree plus hands-on hardware/firmware experience, a real substance gap the candidate chose to apply through anyway. BLOCKED: this employer\'s portal requires account creation before the application form even opens, which the workflow won\'t do on the candidate\'s behalf. Jobscan match rate: 40%, capped by the degree/domain requirement, not resume wording.',
+        date: '2026-06-11',
+        url: '#'
+      },
+      {
+        title: 'IT Project Manager, Medical Device',
+        company: 'Ridgeline MedTech Staffing',
+        location: 'Remote (US)',
+        salary: '$55–57/hr, ~$114k–119k annualized (18-month contract)',
+        skills: ['Agile Project Management', 'Risk Tracking', 'Document Control'],
+        fitScore: null,
+        status: 'Filled - awaiting your submit',
+        track: 'Industry Pivot',
+        resume: 'Tailored Resume v2 (Medical Device IT PM), validated',
+        jobscanInitial: 30,
+        jobscanFinal: 30,
+        gaps: 'Real gap: wants 4+ years of Medical Equipment Manufacturing experience, which the candidate answered honestly on the form as not having. An 18-month contract via a staffing agency, not a permanent role. Filled through the employer\'s review screen and stopped there per the never-auto-submit rule. Jobscan match rate: 30%, a genuine domain gap rather than a wording issue.',
+        date: '2026-06-11',
+        url: '#'
+      },
+      {
+        title: 'Product Manager, Digital Commerce',
+        company: 'Northgate Retail Co',
+        location: 'Remote (US)',
+        salary: 'Not disclosed',
+        skills: ['Roadmap Strategy', 'Cross-functional Alignment', 'Go-to-Market Planning'],
+        fitScore: 68,
+        status: 'Filled - awaiting your submit',
+        resume: 'Tailored Resume v3 (Digital Commerce PM), validated',
+        gaps: 'Salary not disclosed — flagged before applying. Wants deep B2B commerce domain fluency the candidate doesn\'t have specifically; core PM skills are a solid match otherwise. Filled and waiting on manual review and submit.',
+        date: '2026-06-10',
+        url: '#'
+      },
+      {
+        title: 'Senior Product Manager, Trust & Safety',
+        company: 'Lumen Social',
+        location: 'Remote-friendly, occasional in-office',
+        salary: '$164,695 – $220,000',
+        skills: ['Agentic AI (ML platform)', 'Cross-functional Leadership'],
+        fitScore: 55,
+        status: 'Growth stretch',
+        resume: 'Not yet tailored',
+        gaps: 'Major: wants hands-on ML platform ownership and model-performance fluency, a deeper technical specialization than the candidate\'s current BA/PM background. Tagged growth stretch, not excluded — salary and remote flexibility are both strong if the technical bar turns out to be flexible.',
+        date: '2026-06-09',
+        url: '#'
+      },
+      {
+        title: 'Staff Product Manager, Freight & Transportation',
+        company: 'Ironclad Freight',
+        location: 'Remote (US)',
+        salary: '$151,038 – $210,000',
+        skills: ['Product Lifecycle Ownership', 'Cross-functional Leadership', 'Agile/Jira'],
+        fitScore: 83,
+        status: 'Applied',
+        resume: 'Tailored Resume v2 (Staff PM, logistics-adjacent).docx',
+        gaps: 'Freight/logistics domain is new territory, implied by the industry rather than stated as a hard requirement. Otherwise a strong general Staff PM match: full lifecycle ownership, cross-functional leadership, executive influence.',
+        date: '2026-06-10',
+        url: '#'
+      }
+    ];
+
+    // Default every existing row to the Core track unless a row explicitly sets its own.
+    JOBS.forEach(j => { if (!j.track) j.track = 'Core BA/PM'; });
+
+    const STORAGE_KEY = 'jobPipelineSelectedDemo';
+    const ARCHIVE_KEY = 'jobPipelineArchivedDemo';
+    const FEEDBACK_KEY = 'jobPipelineFeedbackDemo';
+    const POSITIVE_REASONS = ['Strong skill/role match', 'Salary exceeds expectations', 'Great location/remote fit', 'Company or mission appeals', 'AI/agentic angle is a plus'];
+    const NEGATIVE_REASONS = ['Too technical', "Skills don't align", 'Salary too low', 'Not actually remote', 'Company/culture concern', 'Not interested'];
+    const STATUS_ORDER = {
+      'Ready to review': 0,
+      'Growth stretch': 1,
+      'Filled - awaiting your submit': 2,
+      'Blocked - needs your account': 3,
+      'Blocked - needs your info': 3,
+      'Applied': 4,
+      'Skipped': 5
+    };
+
+    function getSelected() {
+      try {
+        return new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'));
+      } catch (e) {
+        return new Set();
+      }
+    }
+
+    function saveSelected(set) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(set)));
+    }
+
+    function getArchived() {
+      try {
+        return new Set(JSON.parse(localStorage.getItem(ARCHIVE_KEY) || '[]'));
+      } catch (e) {
+        return new Set();
+      }
+    }
+
+    function saveArchived(set) {
+      localStorage.setItem(ARCHIVE_KEY, JSON.stringify(Array.from(set)));
+    }
+
+    function getFeedback() {
+      try {
+        return JSON.parse(localStorage.getItem(FEEDBACK_KEY) || '{}');
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveFeedback(obj) {
+      localStorage.setItem(FEEDBACK_KEY, JSON.stringify(obj));
+    }
+
+    // Applied roles auto-archive and auto-uncheck "Interested" — nothing left to do with them.
+    function autoArchiveApplied() {
+      const archived = getArchived();
+      const selected = getSelected();
+      let archivedChanged = false;
+      let selectedChanged = false;
+      JOBS.forEach((j, i) => {
+        const key = j.url + '-' + i;
+        if (j.status === 'Applied') {
+          if (!archived.has(key)) { archived.add(key); archivedChanged = true; }
+          if (selected.has(key)) { selected.delete(key); selectedChanged = true; }
+        }
+      });
+      if (archivedChanged) saveArchived(archived);
+      if (selectedChanged) saveSelected(selected);
+    }
+
+    // Give every row a stable unique key since sample data reuses '#' as a placeholder URL.
+    JOBS.forEach((j, i) => { j._key = j.url + '-' + i; });
+
+    function normalizeFeedbackEntry(entry) {
+      const blank = { positive: [], negative: [], otherPositive: '', otherNegative: '' };
+      if (!entry) return blank;
+      if (typeof entry === 'string') {
+        if (!entry) return blank;
+        if (entry.startsWith('Other: ')) return { ...blank, otherNegative: entry.slice(7) };
+        return { ...blank, negative: [entry] };
+      }
+      return { ...blank, ...entry };
+    }
+
+    function entryIsEmpty(e) {
+      return e.positive.length === 0 && e.negative.length === 0 && !e.otherPositive.trim() && !e.otherNegative.trim();
+    }
+
+    function scoreClass(score) {
+      if (score === null || score === undefined) return 'score-lo';
+      if (score >= 80) return 'score-hi';
+      if (score >= 60) return 'score-mid';
+      return 'score-lo';
+    }
+
+    function statusBadge(status) {
+      const map = {
+        'Ready to review': 'badge-ready',
+        'Filled - awaiting your submit': 'badge-filled',
+        'Applied': 'badge-applied',
+        'Growth stretch': 'badge-stretch',
+        'Skipped': 'badge-skipped',
+        'Blocked - needs your account': 'badge-blocked',
+        'Blocked - needs your info': 'badge-blocked'
+      };
+      return `<span class="badge ${map[status] || 'badge-skipped'}">${status}</span>`;
+    }
+
+    function trackBadge(track) {
+      const cls = track === 'Industry Pivot' ? 'badge-track-pivot' : 'badge-track-core';
+      return `<span class="badge ${cls}">${track}</span>`;
+    }
+
+    function skillChips(skills) {
+      if (!skills || skills.length === 0) return '<span style="color:#b0aa9e;">—</span>';
+      return skills.map(s => `<span class="skill-chip">${s}</span>`).join('');
+    }
+
+    function renderStats() {
+      const archived = getArchived();
+      const feedback = getFeedback();
+      const active = JOBS.filter(j => !archived.has(j._key));
+      document.getElementById('stat-total').textContent = JOBS.length;
+      document.getElementById('stat-ready').textContent = active.filter(j => j.status === 'Ready to review').length;
+      document.getElementById('stat-applied').textContent = active.filter(j => j.status === 'Applied').length;
+      document.getElementById('stat-stretch').textContent = active.filter(j => j.status === 'Growth stretch').length;
+      document.getElementById('stat-flagged').textContent = Object.keys(feedback).filter(key => !entryIsEmpty(normalizeFeedbackEntry(feedback[key]))).length;
+      document.getElementById('stat-pivot').textContent = active.filter(j => j.track === 'Industry Pivot').length;
+      document.getElementById('stat-archived').textContent = archived.size;
+    }
+
+    function updateSelectedCount() {
+      const selected = getSelected();
+      document.getElementById('selected-count').textContent = `${selected.size} selected`;
+    }
+
+    function applyCheckedState() {
+      const selected = getSelected();
+      document.querySelectorAll('.interest-cb').forEach(cb => {
+        cb.checked = selected.has(cb.getAttribute('data-key'));
+      });
+    }
+
+    let showArchived = false;
+    let grid = null;
+
+    function getVisibleJobs() {
+      const archived = getArchived();
+      const rows = showArchived ? JOBS.slice() : JOBS.filter(j => !archived.has(j._key));
+      rows.sort((a, b) => {
+        const orderDiff = (STATUS_ORDER[a.status] ?? 9) - (STATUS_ORDER[b.status] ?? 9);
+        if (orderDiff !== 0) return orderDiff;
+        return new Date(b.date) - new Date(a.date);
+      });
+      return rows;
+    }
+
+    const expandedFeedback = new Set();
+
+    function chipsHtml(key, entry) {
+      const posChips = entry.positive.map(r => `<span class="chip chip-positive" data-key="${key}" data-polarity="positive" data-reason="${r}">${r}<button class="chip-x" data-key="${key}" data-polarity="positive" data-reason="${r}" title="Remove">&times;</button></span>`);
+      const negChips = entry.negative.map(r => `<span class="chip chip-negative" data-key="${key}" data-polarity="negative" data-reason="${r}">${r}<button class="chip-x" data-key="${key}" data-polarity="negative" data-reason="${r}" title="Remove">&times;</button></span>`);
+      const otherPos = entry.otherPositive.trim() ? [`<span class="chip chip-positive" data-key="${key}" data-polarity="otherPositive" data-reason="">${entry.otherPositive.trim()}<button class="chip-x" data-key="${key}" data-polarity="otherPositive" data-reason="" title="Remove">&times;</button></span>`] : [];
+      const otherNeg = entry.otherNegative.trim() ? [`<span class="chip chip-negative" data-key="${key}" data-polarity="otherNegative" data-reason="">${entry.otherNegative.trim()}<button class="chip-x" data-key="${key}" data-polarity="otherNegative" data-reason="" title="Remove">&times;</button></span>`] : [];
+      const all = [...posChips, ...otherPos, ...negChips, ...otherNeg];
+      return all.length ? `<div class="chip-list" data-key="${key}">${all.join('')}</div>` : `<div class="chip-list" data-key="${key}"></div>`;
+    }
+
+    function reasonRow(key, polarity, reason, checked) {
+      return `<label class="reason-row"><input type="checkbox" class="reason-cb" data-key="${key}" data-polarity="${polarity}" data-reason="${reason}" ${checked ? 'checked' : ''}> ${reason}</label>`;
+    }
+
+    function feedbackCellHtml(key) {
+      const feedback = getFeedback();
+      const entry = normalizeFeedbackEntry(feedback[key]);
+      const isOpen = expandedFeedback.has(key);
+      const posRows = POSITIVE_REASONS.map(r => reasonRow(key, 'positive', r, entry.positive.includes(r))).join('');
+      const negRows = NEGATIVE_REASONS.map(r => reasonRow(key, 'negative', r, entry.negative.includes(r))).join('');
+      return `<div class="feedback-cell" data-key="${key}">
+        ${chipsHtml(key, entry)}
+        <details class="feedback-toggle" data-key="${key}" ${isOpen ? 'open' : ''}>
+          <summary></summary>
+          <div class="reason-group">
+            <div class="reason-group-label positive">Fits because</div>
+            ${posRows}
+            <input type="text" class="feedback-note other-positive" data-key="${key}" placeholder="other positive reason" value="${entry.otherPositive.replace(/"/g, '&quot;')}">
+          </div>
+          <div class="reason-group">
+            <div class="reason-group-label negative">Doesn't fit because</div>
+            ${negRows}
+            <input type="text" class="feedback-note other-negative" data-key="${key}" placeholder="other negative reason" value="${entry.otherNegative.replace(/"/g, '&quot;')}">
+          </div>
+        </details>
+      </div>`;
+    }
+
+    function updateFeedbackCellDOM(key) {
+      const feedback = getFeedback();
+      const entry = normalizeFeedbackEntry(feedback[key]);
+      const chipEl = document.querySelector(`.chip-list[data-key="${CSS.escape(key)}"]`);
+      if (chipEl) chipEl.outerHTML = chipsHtml(key, entry);
+      renderStats();
+    }
+
+    function renderGrid() {
+      const archived = getArchived();
+      const visible = getVisibleJobs();
+      const data = visible.map(j => [j._key, j.title, j.company, j.location, j.salary, j.skills, j.fitScore, j.status, j.track, j.jobscanInitial ?? null, j.jobscanFinal ?? null, j.resume, j.gaps, j.date, archived.has(j._key)]);
+
+      if (!grid) {
+        grid = new gridjs.Grid({
+          columns: [
+            {
+              name: 'Interested', id: 'key', sort: false,
+              formatter: (cell) => gridjs.html(`<input type="checkbox" class="interest-cb" data-key="${cell}">`)
+            },
+            {
+              name: 'Title', id: 'title',
+              formatter: (cell) => gridjs.html(`<span class="rowlink">${cell}</span>`)
+            },
+            { name: 'Company', id: 'company' },
+            { name: 'Location', id: 'location' },
+            { name: 'Salary Range', id: 'salary' },
+            {
+              name: 'Key Skill Fit', id: 'skills',
+              formatter: (cell) => gridjs.html(skillChips(cell))
+            },
+            {
+              name: 'Fit Score', id: 'fitScore', sort: true,
+              formatter: (cell) => gridjs.html(`<span class="score ${scoreClass(cell)}">${cell === null ? '—' : cell}</span>`)
+            },
+            {
+              name: 'Status', id: 'status',
+              formatter: (cell) => gridjs.html(statusBadge(cell))
+            },
+            {
+              name: 'Track', id: 'track', sort: true,
+              formatter: (cell) => gridjs.html(trackBadge(cell))
+            },
+            {
+              name: 'Jobscan Initial', id: 'jobscanInitial', sort: true,
+              formatter: (cell) => gridjs.html(`<span class="score ${scoreClass(cell)}">${cell === null || cell === undefined ? '—' : cell + '%'}</span>`)
+            },
+            {
+              name: 'Jobscan Final', id: 'jobscanFinal', sort: true,
+              formatter: (cell) => gridjs.html(`<span class="score ${scoreClass(cell)}">${cell === null || cell === undefined ? '—' : cell + '%'}</span>`)
+            },
+            {
+              name: 'Fit Feedback', id: 'feedback', sort: false,
+              formatter: (cell, row) => gridjs.html(feedbackCellHtml(row.cells[0].data))
+            },
+            { name: 'Resume Used', id: 'resume' },
+            { name: 'Gaps Flagged', id: 'gaps' },
+            { name: 'Date', id: 'date', sort: true },
+            {
+              name: 'Archived', id: 'archived', sort: false,
+              formatter: (cell, row) => gridjs.html(`<input type="checkbox" class="archive-cb" data-key="${row.cells[0].data}" ${cell ? 'checked' : ''}>`)
+            }
+          ],
+          data,
+          search: true,
+          sort: true,
+          pagination: { limit: 10 },
+          style: { table: { fontSize: '13px' } }
+        });
+        grid.render(document.getElementById('grid-wrap'));
+      } else {
+        grid.updateConfig({ data }).forceRender();
+      }
+      renderStats();
+    }
+
+    autoArchiveApplied();
+    renderGrid();
+
+    const gridWrap = document.getElementById('grid-wrap');
+    gridWrap.addEventListener('change', (e) => {
+      if (e.target.classList.contains('interest-cb')) {
+        const key = e.target.getAttribute('data-key');
+        const selected = getSelected();
+        if (e.target.checked) selected.add(key); else selected.delete(key);
+        saveSelected(selected);
+        updateSelectedCount();
+        return;
+      }
+      if (e.target.classList.contains('archive-cb')) {
+        const key = e.target.getAttribute('data-key');
+        const archived = getArchived();
+        if (e.target.checked) archived.add(key); else archived.delete(key);
+        saveArchived(archived);
+        renderGrid();
+        return;
+      }
+      if (e.target.classList.contains('reason-cb')) {
+        const key = e.target.getAttribute('data-key');
+        const polarity = e.target.getAttribute('data-polarity');
+        const reason = e.target.getAttribute('data-reason');
+        const feedback = getFeedback();
+        const entry = normalizeFeedbackEntry(feedback[key]);
+        const arr = entry[polarity];
+        const idx = arr.indexOf(reason);
+        if (e.target.checked && idx === -1) arr.push(reason);
+        if (!e.target.checked && idx !== -1) arr.splice(idx, 1);
+        feedback[key] = entry;
+        saveFeedback(feedback);
+        updateFeedbackCellDOM(key);
+        return;
+      }
+    });
+
+    gridWrap.addEventListener('focusout', (e) => {
+      if (!e.target.classList.contains('feedback-note')) return;
+      const key = e.target.getAttribute('data-key');
+      const isPositive = e.target.classList.contains('other-positive');
+      const feedback = getFeedback();
+      const entry = normalizeFeedbackEntry(feedback[key]);
+      if (isPositive) entry.otherPositive = e.target.value; else entry.otherNegative = e.target.value;
+      feedback[key] = entry;
+      saveFeedback(feedback);
+      updateFeedbackCellDOM(key);
+    });
+
+    gridWrap.addEventListener('toggle', (e) => {
+      if (!e.target.classList || !e.target.classList.contains('feedback-toggle')) return;
+      const key = e.target.getAttribute('data-key');
+      if (e.target.open) expandedFeedback.add(key); else expandedFeedback.delete(key);
+    }, true);
+
+    gridWrap.addEventListener('click', (e) => {
+      if (e.target.classList.contains('chip-x')) {
+        const key = e.target.getAttribute('data-key');
+        const polarity = e.target.getAttribute('data-polarity');
+        const reason = e.target.getAttribute('data-reason');
+        const feedback = getFeedback();
+        const entry = normalizeFeedbackEntry(feedback[key]);
+        if (polarity === 'otherPositive') entry.otherPositive = '';
+        else if (polarity === 'otherNegative') entry.otherNegative = '';
+        else {
+          const arr = entry[polarity];
+          const idx = arr.indexOf(reason);
+          if (idx !== -1) arr.splice(idx, 1);
+        }
+        feedback[key] = entry;
+        saveFeedback(feedback);
+        updateFeedbackCellDOM(key);
+        const cb = gridWrap.querySelector(`.reason-cb[data-key="${CSS.escape(key)}"][data-polarity="${polarity}"][data-reason="${CSS.escape(reason)}"]`);
+        if (cb) cb.checked = false;
+        return;
+      }
+    });
+
+    const observer = new MutationObserver(() => {
+      applyCheckedState();
+    });
+    observer.observe(gridWrap, { childList: true, subtree: true });
+
+    updateSelectedCount();
+
+    document.getElementById('show-archived-cb').addEventListener('change', (e) => {
+      showArchived = e.target.checked;
+      renderGrid();
+    });
+
+    document.getElementById('copy-btn').addEventListener('click', () => {
+      const selected = getSelected();
+      const rows = JOBS.filter(j => selected.has(j._key));
+      if (rows.length === 0) {
+        alert('No roles checked yet. Check the "Interested" box next to a role first.');
+        return;
+      }
+      const text = rows.map(j => `- ${j.title} (${j.company}) — Fit Score ${j.fitScore ?? 'N/A'}`).join('\n');
+
+      const output = document.getElementById('copy-output');
+      output.style.display = 'block';
+      output.value = text;
+      output.focus();
+      output.select();
+
+      let copied = false;
+      try {
+        copied = document.execCommand('copy');
+      } catch (e) {
+        copied = false;
+      }
+
+      const msg = document.getElementById('copied-msg');
+      if (copied) {
+        msg.textContent = 'Copied to clipboard ✓';
+      } else {
+        msg.textContent = 'Selected below — press Cmd/Ctrl+C to copy';
+      }
+      msg.classList.add('show');
+      setTimeout(() => msg.classList.remove('show'), 4000);
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).catch(() => {});
+      }
+    });
+
+    document.getElementById('copy-feedback-btn').addEventListener('click', () => {
+      const feedback = getFeedback();
+      const archived = getArchived();
+      const flagged = JOBS.filter(j => {
+        const entry = normalizeFeedbackEntry(feedback[j._key]);
+        const manualArchive = archived.has(j._key) && j.status !== 'Applied';
+        return !entryIsEmpty(entry) || manualArchive;
+      });
+      if (flagged.length === 0) {
+        alert('No fit reasons tagged or roles archived yet. Open "tag reasons" or check "Archived" on a row first.');
+        return;
+      }
+      const text = flagged.map(j => {
+        const entry = normalizeFeedbackEntry(feedback[j._key]);
+        const pos = [...entry.positive, ...(entry.otherPositive.trim() ? [entry.otherPositive.trim()] : [])];
+        const neg = [...entry.negative, ...(entry.otherNegative.trim() ? [entry.otherNegative.trim()] : [])];
+        const parts = [];
+        if (pos.length) parts.push(`Fits: ${pos.join('; ')}`);
+        if (neg.length) parts.push(`Doesn't fit: ${neg.join('; ')}`);
+        if (archived.has(j._key) && j.status !== 'Applied') parts.push('ARCHIVE');
+        return `- ${j.title} (${j.company}) — ${parts.join(' | ')}`;
+      }).join('\n');
+
+      const output = document.getElementById('copy-output');
+      output.style.display = 'block';
+      output.value = text;
+      output.focus();
+      output.select();
+
+      let copied = false;
+      try {
+        copied = document.execCommand('copy');
+      } catch (e) {
+        copied = false;
+      }
+
+      const msg = document.getElementById('copied-msg');
+      if (copied) {
+        msg.textContent = 'Copied to clipboard ✓';
+      } else {
+        msg.textContent = 'Selected below — press Cmd/Ctrl+C to copy';
+      }
+      msg.classList.add('show');
+      setTimeout(() => msg.classList.remove('show'), 4000);
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).catch(() => {});
+      }
+    });
+  </script>
+</body>
+</html>
